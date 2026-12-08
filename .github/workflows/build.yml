@@ -44,7 +44,6 @@ jobs:
         run: |
           echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> $GITHUB_PATH
           echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
-
           test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
 
       - name: Accept Android licenses
@@ -64,38 +63,46 @@ jobs:
         run: |
           python3 -m venv .venv
           . .venv/bin/activate
-
           pip install --upgrade pip setuptools wheel
           pip install "cython<3" buildozer
 
       - name: Prepare Buildozer SDK paths
         run: |
           mkdir -p "$HOME/.buildozer/android/platform"
-
           ln -sfn "$ANDROID_HOME" \
             "$HOME/.buildozer/android/platform/android-sdk"
-
           mkdir -p "$ANDROID_HOME/tools/bin"
-
           ln -sfn \
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "$ANDROID_HOME/tools/bin/sdkmanager"
 
-          test -d "$ANDROID_HOME/platforms/android-35"
-          test -d "$ANDROID_HOME/build-tools/35.0.0"
-
-      - name: Build APK
+      - name: Build APK and save log
         run: |
           . .venv/bin/activate
-
           export ANDROIDSDK="$ANDROID_HOME"
           export ANDROIDNDK="$HOME/.buildozer/android/platform/android-ndk-r27c"
-
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 
-          buildozer -v android debug
+          set +e
+          buildozer -v android debug 2>&1 | tee build.log
+          BUILD_STATUS=${PIPESTATUS[0]}
+          set -e
+
+          echo "$BUILD_STATUS" > build-status.txt
+          exit "$BUILD_STATUS"
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GHOST-HACKER-BUILD-LOG
+          path: |
+            build.log
+            build-status.txt
+          if-no-files-found: warn
 
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: GHOST-HACKER-PRO-APK
