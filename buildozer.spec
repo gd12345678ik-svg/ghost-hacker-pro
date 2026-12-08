@@ -22,6 +22,9 @@ android.minapi = 23
 android.ndk = 27c
 android.build_tools_version = 35.0.0
 android.archs = arm64-v8a
+android.skip_update = True
+
+p4a.branch = v2024.01.21
 
 [buildozer]
 
