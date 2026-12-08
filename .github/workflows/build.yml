@@ -1,3 +1,4 @@
+
 name: Build GHOST HACKER PRO APK
 
 on:
@@ -60,14 +61,24 @@ jobs:
           pip install --upgrade pip setuptools wheel
           pip install "cython<3" buildozer
 
+      - name: Prepare Buildozer Android SDK
+        run: |
+          mkdir -p "$HOME/.buildozer/android/platform"
+          ln -sfn "$ANDROID_HOME" "$HOME/.buildozer/android/platform/android-sdk"
+
+          mkdir -p "$ANDROID_HOME/tools/bin"
+          ln -sfn "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "$ANDROID_HOME/tools/bin/sdkmanager"
+
+          mkdir -p "$ANDROID_HOME/build-tools"
+          test -x "$ANDROID_HOME/tools/bin/sdkmanager"
+          test -d "$ANDROID_HOME/build-tools/35.0.0"
+
       - name: Build Android APK
         run: |
           . .venv/bin/activate
-          mkdir -p "$HOME/.buildozer/android/platform"
-          ln -sfn "$ANDROID_HOME" "$HOME/.buildozer/android/platform/android-sdk"
-          mkdir -p "$ANDROID_HOME/tools/bin"
-          ln -sfn "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$ANDROID_HOME/tools/bin/sdkmanager"
           export ANDROIDSDK="$ANDROID_HOME"
+          export ANDROIDNDK="$HOME/.buildozer/android/platform/android-ndk-r27c"
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           buildozer android debug
 
