@@ -91,14 +91,83 @@ jobs:
           echo "$BUILD_STATUS" > build-status.txt
           exit "$BUILD_STATUS"
 
-      - name: Upload build log
+      - name: Create compact error report
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import re
+
+          try:
+              with open("build.log", "r", errors="replace") as f:
+                  lines = f.readlines()
+          except FileNotFoundError:
+              lines = []
+
+          patterns = [
+              r"fatal error:",
+              r"\berror:",
+              r"undefined reference",
+              r"ld\.lld: error",
+              r"clang: error",
+              r"gcc: error",
+              r"make(?:\[\d+\])?: \*\*\*",
+              r"configure: error",
+              r"CMake Error",
+              r"ninja: build stopped",
+              r"subprocess-exited-with-error",
+              r"CalledProcessError",
+              r"Traceback \(most recent call last\)",
+          ]
+
+          matches = []
+          for i, line in enumerate(lines):
+              clean = re.sub(r"\x1b\[[0-9;]*m", "", line)
+              if any(re.search(p, clean, re.IGNORECASE) for p in patterns):
+                  matches.append(i)
+
+          ranges = []
+          for i in matches:
+              start = max(0, i - 4)
+              end = min(len(lines), i + 6)
+              if ranges and start <= ranges[-1][1]:
+                  ranges[-1] = (ranges[-1][0], max(ranges[-1][1], end))
+              else:
+                  ranges.append((start, end))
+
+          with open("error-report.txt", "w") as out:
+              out.write("GHOST HACKER PRO - BUILD ERROR REPORT\n")
+              out.write(f"Total log lines: {len(lines)}\n")
+              out.write(f"Potential error matches: {len(matches)}\n\n")
+
+              if not matches:
+                  out.write("No obvious compiler error pattern found.\n\n")
+
+              for start, end in ranges[:30]:
+                  out.write(f"\n--- Lines {start + 1}-{end} ---\n")
+                  for j in range(start, end):
+                      out.write(f"{j + 1}: {lines[j]}")
+
+              out.write("\n--- LAST 80 LOG LINES ---\n")
+              for j in range(max(0, len(lines) - 80), len(lines)):
+                  out.write(f"{j + 1}: {lines[j]}")
+          PY
+
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GHOST-HACKER-DIAGNOSTICS
+          path: |
+            error-report.txt
+            build-status.txt
+          if-no-files-found: warn
+
+      - name: Upload full build log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: GHOST-HACKER-BUILD-LOG
-          path: |
-            build.log
-            build-status.txt
+          path: build.log
           if-no-files-found: warn
 
       - name: Upload APK
