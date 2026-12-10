@@ -1,3 +1,4 @@
+
 [app]
 
 title = GHOST HACKER PRO
@@ -18,7 +19,7 @@ android.permissions = CAMERA
 
 android.api = 35
 android.minapi = 23
-android.ndk = 26d
+android.ndk = 25b
 android.build_tools_version = 35.0.0
 android.archs = arm64-v8a
 android.skip_update = True
