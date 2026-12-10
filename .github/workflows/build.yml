@@ -56,7 +56,6 @@ jobs:
           ln -sfn "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "$ANDROID_HOME/tools/bin/sdkmanager"
 
-          mkdir -p "$ANDROID_HOME/tools"
           mkdir -p "$HOME/.buildozer/android/platform/android-sdk/tools/bin"
           ln -sfn "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "$HOME/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager"
@@ -73,7 +72,7 @@ jobs:
           source venv/bin/activate
 
           export ANDROIDSDK="$ANDROID_HOME"
-          export ANDROIDNDK="$HOME/.buildozer/android/platform/android-ndk-r26d"
+          export ANDROIDNDK="$HOME/.buildozer/android/platform/android-ndk-r25b"
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 
           set +e
