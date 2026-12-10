@@ -1,3 +1,4 @@
+
 name: Build GHOST HACKER PRO APK
 
 on:
@@ -9,6 +10,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
+
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
     steps:
       - name: Checkout repository
@@ -31,18 +36,10 @@ jobs:
             build-essential pkg-config \
             cmake ccache
 
-      - name: Set up Android SDK
-        run: |
-          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> $GITHUB_ENV
-          echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> $GITHUB_ENV
-
-          sudo mkdir -p /usr/local/lib/android/sdk
-          yes | sudo apt-get install -y android-sdk || true
-
       - name: Install Android SDK packages
         run: |
           SDK="$ANDROID_HOME"
-          mkdir -p "$SDK/cmdline-tools/latest"
+          test -f "$SDK/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses || true
           "$SDK/cmdline-tools/latest/bin/sdkmanager" \
             "platform-tools" \
@@ -55,6 +52,15 @@ jobs:
           ln -sfn "$ANDROID_HOME" \
             "$HOME/.buildozer/android/platform/android-sdk"
 
+          mkdir -p "$ANDROID_HOME/tools/bin"
+          ln -sfn "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "$ANDROID_HOME/tools/bin/sdkmanager"
+
+          mkdir -p "$ANDROID_HOME/tools"
+          mkdir -p "$HOME/.buildozer/android/platform/android-sdk/tools/bin"
+          ln -sfn "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "$HOME/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager"
+
       - name: Install Buildozer
         run: |
           python3 -m venv venv
@@ -63,7 +69,6 @@ jobs:
           pip install buildozer cython==0.29.36
 
       - name: Build APK
-        id: build_apk
         run: |
           source venv/bin/activate
 
@@ -85,13 +90,14 @@ jobs:
           {
             echo "GHOST HACKER PRO - BUILD ERROR REPORT"
             echo "Run: $GITHUB_RUN_ID"
-            echo "Status:"
+            echo
+            echo "Build status:"
             cat build-status.txt 2>/dev/null || echo "Unknown"
             echo
             echo "Important errors:"
             grep -inE "error:|fatal error:|FAILED|Exception|Traceback|No such file|not found|undefined reference|make: \\*\\*\\*" build.log 2>/dev/null | tail -60 || true
             echo
-            echo "Last 100 log lines:"
+            echo "Last 100 lines:"
             tail -100 build.log 2>/dev/null || true
           } > error-report.txt
 
